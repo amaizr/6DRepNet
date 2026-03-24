@@ -116,15 +116,11 @@ def get_pt2d_from_mat(mat_path):
 # batch*n
 def normalize_vector(v):
     batch = v.shape[0]
-    v_mag = torch.sqrt(v.pow(2).sum(1))# batch
-    gpu = v_mag.get_device()
-    if gpu < 0:
-        eps = torch.autograd.Variable(torch.FloatTensor([1e-8])).to(torch.device('cpu'))
-    else:
-        eps = torch.autograd.Variable(torch.FloatTensor([1e-8])).to(torch.device('cuda:%d' % gpu))
+    v_mag = torch.sqrt(v.pow(2).sum(1))
+    eps = torch.tensor([1e-8], device=v.device, dtype=v.dtype)
     v_mag = torch.max(v_mag, eps)
-    v_mag = v_mag.view(batch,1).expand(batch,v.shape[1])
-    v = v/v_mag
+    v_mag = v_mag.view(batch, 1).expand(batch, v.shape[1])
+    v = v / v_mag
     return v
     
 # u, v batch*n
@@ -177,11 +173,7 @@ def compute_euler_angles_from_rotation_matrices(rotation_matrices):
     ys = torch.atan2(-R[:,2,0], sy)
     zs = R[:,1,0]*0
         
-    gpu = rotation_matrices.get_device()
-    if gpu < 0:
-        out_euler = torch.autograd.Variable(torch.zeros(batch,3)).to(torch.device('cpu'))
-    else:
-        out_euler = torch.autograd.Variable(torch.zeros(batch,3)).to(torch.device('cuda:%d' % gpu))
+    out_euler = torch.zeros(batch, 3, device=rotation_matrices.device, dtype=rotation_matrices.dtype)
     out_euler[:,0] = x*(1-singular)+xs*singular
     out_euler[:,1] = y*(1-singular)+ys*singular
     out_euler[:,2] = z*(1-singular)+zs*singular
